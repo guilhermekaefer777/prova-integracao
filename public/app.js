@@ -1,57 +1,62 @@
 const form = document.querySelector('#form-livro');
-const listaEl = document.querySelector('#lista-livros');
-const mensagemErro = document.querySelector('#mensagem-erro');
+const lista = document.querySelector('#lista-livros');
 
 async function carregarLivros() {
-  try {
-    const response = await fetch("/livros");
+  const resposta = await fetch('/livros');
+  const livros = await resposta.json();
 
-    if (!response.ok) {
-      mostrarErro('Erro ao buscar livros');
-      return;
-    }
+  lista.innerHTML = '';
 
-    const livros = await response.json();
+  livros.forEach(livro => {
+    const li = document.createElement('li');
 
-    renderizarLivros(livros);
-    return;
-  } catch (error) {
-    mostrarErro(error.message);
-  }
+    li.innerHTML = `
+      <h3>${livro.titulo}</h3>
+      <p>${livro.autor}</p>
+      <p>${livro.ano}</p>
+      <p>${livro.disponivel === 1 ? 'Disponível' : 'Emprestado'}</p>
+    `;
+
+    const status = document.createElement('button');
+    status.textContent = livro.disponivel === 1 ? 'Emprestar' : 'Devolver';
+    status.onclick = () => alternarStatus(livro);
+
+    const remover = document.createElement('button');
+    remover.textContent = 'Remover';
+    remover.onclick = () => removerLivro(livro.id);
+
+    li.append(status, remover);
+    lista.appendChild(li);
+  });
 }
 
-function mostrarErro(msg) {
-  mensagemErro.textContent = msg;
-  mensagemErro.classList.remove('oculto');
-}
+form.onsubmit = async (event) => {
+  event.preventDefault();
 
-// ----- TAREFA 1: renderizar os livros na tela -----
-function renderizarLivros(livros) {
-  // TAREFA: limpar o conteúdo atual de listaEl
-  // TAREFA: para cada livro, criar um <li> mostrando
-  //       título, autor, ano e status (Disponível/Emprestado)
-  // TAREFA: adicionar dentro do <li> um botão "Emprestar" ou "Devolver"
-  //       (texto muda conforme livro.disponivel) que chama alternarStatus(livro)
-  // TAREFA: adicionar dentro do <li> um botão "Remover" que chama removerLivro(livro.id)
-  // DICA: use livro.disponivel === 1 ? 'disponivel' : 'indisponivel' para a classe CSS
-}
+  const titulo = document.querySelector('#input-titulo').value;
+  const autor = document.querySelector('#input-autor').value;
+  const ano = document.querySelector('#input-ano').value;
 
-// ----- TAREFA 2: cadastrar um novo livro (POST) -----
-form.addEventListener('submit', async (event) => {
-  // TAREFA: capturar os valores de titulo, autor e ano dos inputs
-  // TAREFA: fazer um fetch POST para a rota com method, headers
-  //       (Content-Type: application/json) e body (JSON.stringify)
-  // TAREFA: se a resposta não for OK, chamar mostrarErro
-  // TAREFA: se der certo, limpar o formulário (form.reset()) e chamar
-  //       carregarLivros() de novo para atualizar a lista
-});
+  await fetch('/livros', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ titulo, autor, ano })
+  });
 
-// ----- TAREFA 3: remover um livro (DELETE) -----
+  form.reset();
+  carregarLivros();
+};
+
 async function removerLivro(id) {
-  // TAREFA: fazer fetch DELETE para a rota DELETE
-  // TAREFA: tratar erro com a função mostrarErro em caso de falha
-  // TAREFA: se der certo, chamar carregarLivros() para atualizar a lista
+  await fetch(`/livros/${id}`, {
+    method: 'DELETE'
+  });
+
+  carregarLivros();
 }
+carregarLivros();
 
 // ----- TAREFA 4: emprestar / devolver um livro (PUT) -----
 async function alternarStatus(livro) {
